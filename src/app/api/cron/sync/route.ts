@@ -15,7 +15,7 @@ function validBearer(header: string | null, secret: string) {
 const MAX_HOPS = 60; // tope de seguridad del encadenamiento (≈ varias horas)
 
 /**
- * Ya no está programado en vercel.ts: la sincronización nocturna corre en GitHub Actions (`pnpm scrape`).
+ * Ya no está programado en vercel.ts: la sincronización corre en GitHub Actions (`pnpm scrape`), a mano.
  * Sigue disponible para lanzarla a mano con `Authorization: Bearer $CRON_SECRET`.
  * Una invocación solo dura unos minutos, así que procesa un lote y, si queda trabajo, se
  * vuelve a invocar a sí misma para continuar donde quedó (SyncRun.cursor).
