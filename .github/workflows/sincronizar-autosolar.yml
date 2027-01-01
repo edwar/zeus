@@ -1,4 +1,5 @@
-# Sincroniza cada noche el catálogo con Autosolar.
+# Sincroniza el catálogo con Autosolar. Se lanza a mano, no hay cron:
+#   Actions → Sincronizar Autosolar → Run workflow, o `gh workflow run sincronizar-autosolar.yml`.
 # Corre aquí y no como cron de Vercel: descargar y analizar cada página de producto gastaba
 # casi toda la CPU del plan Hobby. En un repo público los minutos de Actions son gratis.
 #
@@ -12,9 +13,7 @@
 name: Sincronizar Autosolar
 
 on:
-  schedule:
-    # 05:00 UTC = 00:00 en Colombia. GitHub puede retrasarlo unos minutos.
-    - cron: "0 5 * * *"
+  # Solo manual: preferimos lanzarla y vigilarla en vez de dejarla correr sola de madrugada.
   workflow_dispatch:
 
 # Una sola corrida a la vez: si una se alarga, la siguiente espera en vez de pisarla.
