@@ -65,7 +65,8 @@ async function main() {
   if (process.argv.includes("--missing-images")) return importMissingImages();
   if (only) return importOnly(only);
   for (;;) {
-    const s = await syncStep({ size: 10, limit });
+    // Cada lote vuelve a leer el sitemap de Autosolar: lotes de 100 para no pedirlo cientos de veces.
+    const s = await syncStep({ size: 100, limit });
     console.log(`${s.cursor}/${s.total}  nuevos ${s.created}  actualizados ${s.updated}  fallidos ${s.failed}`);
     if (s.done) break;
   }

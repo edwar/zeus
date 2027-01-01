@@ -1,0 +1,58 @@
+# Sincroniza cada noche el catálogo con Autosolar.
+# Corre aquí y no como cron de Vercel: descargar y analizar cada página de producto gastaba
+# casi toda la CPU del plan Hobby. En un repo público los minutos de Actions son gratis.
+#
+# Secretos necesarios (Settings → Secrets and variables → Actions), los mismos valores que en Vercel (producción):
+#   DATABASE_URL, STORAGE_ENDPOINT, STORAGE_REGION, STORAGE_BUCKET,
+#   STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY, STORAGE_PUBLIC_URL
+# Sin STORAGE_* sincroniza igual, pero no copia imágenes nuevas.
+#
+# El catálogo público se cachea con cacheLife("minutes"): los cambios se ven solos en menos de una hora.
+
+name: Sincronizar Autosolar
+
+on:
+  schedule:
+    # 05:00 UTC = 00:00 en Colombia. GitHub puede retrasarlo unos minutos.
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+# Una sola corrida a la vez: si una se alarga, la siguiente espera en vez de pisarla.
+concurrency:
+  group: sincronizar-autosolar
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sincronizar:
+    # Solo en el repo original: los forks no tienen los secretos.
+    if: github.repository_owner == 'edwar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # postinstall ejecuta `prisma generate`.
+      - run: pnpm install --frozen-lockfile
+
+      # Si se corta (tiempo máximo o error), la próxima corrida continúa donde quedó (SyncRun.cursor).
+      - run: pnpm scrape
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          STORAGE_ENDPOINT: ${{ secrets.STORAGE_ENDPOINT }}
+          STORAGE_REGION: ${{ secrets.STORAGE_REGION }}
+          STORAGE_BUCKET: ${{ secrets.STORAGE_BUCKET }}
+          STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
+          STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
+          STORAGE_PUBLIC_URL: ${{ secrets.STORAGE_PUBLIC_URL }}
